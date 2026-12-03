@@ -181,13 +181,6 @@ public partial class MainWindow : Window
         ApplyMirror();
         BuildDocument();
 
-        // Show the remembered per-script position right away (no property
-        // change fires for the value seeded at construction).
-        if (ViewModel.CurrentTokenIndex >= 0)
-        {
-            HighlightAndScroll(ViewModel.CurrentTokenIndex);
-        }
-
         // Gentle fade-in on first render.
         BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(220)));
 
@@ -604,9 +597,16 @@ public partial class MainWindow : Window
         }
 
         _scroll?.JumpTo(0);
+
+        // Start rebuilds the document too, and the resume index it sets usually
+        // equals the old one, so no property change fires: restore it here.
+        if (ViewModel.CurrentTokenIndex >= 0)
+        {
+            HighlightAndScroll(ViewModel.CurrentTokenIndex, snap: true);
+        }
     }
 
-    private void HighlightAndScroll(int tokenIndex)
+    private void HighlightAndScroll(int tokenIndex, bool snap = false)
     {
         if (_currentRun is not null)
         {
@@ -643,7 +643,14 @@ public partial class MainWindow : Window
         double viewport = Scroller.ViewportHeight > 0 ? Scroller.ViewportHeight : Scroller.ActualHeight;
         double readingLine = viewport * ReadingFraction;
         double target = rect.Top - readingLine;
-        _scroll?.SetTarget(target);
+        if (snap)
+        {
+            _scroll?.JumpTo(target);
+        }
+        else
+        {
+            _scroll?.SetTarget(target);
+        }
     }
 
     // One wheel notch (delta 120) moves ~120px — about one prompter line.
